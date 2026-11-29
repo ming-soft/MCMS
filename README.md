@@ -45,7 +45,7 @@
 <p align="center">
   <a href="https://a.cms.demo.mingsoft.net/ms/login.do" target="_blank" rel="noopener">后台演示</a> ·
   <a href="https://a.cms.demo.mingsoft.net/" target="_blank" rel="noopener">前台演示</a> ·
-  <a href="https://doc.mingsoft.net/MCms/" target="_blank" rel="noopener">在线文档</a> ·
+  <a href="https://doc.mingsoft.net/" target="_blank" rel="noopener">在线文档</a> ·
   <a href="https://space.bilibili.com/1825880395" target="_blank" rel="noopener">视频教程</a>
 </p>
 
@@ -441,7 +441,7 @@ MStore 提供网站模板和功能插件。用户可以根据项目需要获取�
 
 ## 文档与支持
 
-- [MCms 使用手册](https://doc.mingsoft.net/MCms/)
+- [MCms 使用手册](https://doc.mingsoft.net/)
 - [插件开发与使用手册](https://doc.mingsoft.net/plugs/)
 - [服务器部署手册](https://doc.mingsoft.net/server/)
 - [Maven Central 模块查询](https://search.maven.org/search?q=ms-MCms)
@@ -464,4 +464,4 @@ MStore 提供网站模板和功能插件。用户可以根据项目需要获取�
 
 **价值源自分享。欢迎使用 MCms，也欢迎参与共建。**
 
-[铭飞官网](https://www.mingsoft.net/) · [MStore](https://store.mingsoft.net/) · [在线文档](https://doc.mingsoft.net/MCms/)
+[铭飞官网](https://www.mingsoft.net/) · [MStore](https://store.mingsoft.net/) · [在线文档](https://doc.mingsoft.net/)
