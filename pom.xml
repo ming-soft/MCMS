@@ -26,13 +26,7 @@
         <dependency>
             <groupId>net.mingsoft</groupId>
             <artifactId>ms-basic</artifactId>
-            <version>4.0.0.1</version>
-            <exclusions>
-                <exclusion>
-                    <groupId>javax.cache</groupId>
-                    <artifactId>cache-api</artifactId>
-                </exclusion>
-            </exclusions>
+            <version>4.0.0.2</version>
         </dependency>
         <dependency>
             <groupId>net.mingsoft</groupId>
@@ -42,7 +36,7 @@
         <dependency>
             <groupId>net.mingsoft</groupId>
             <artifactId>store-client</artifactId>
-            <version>4.0.0.1</version>
+            <version>4.0.0.2</version>
         </dependency>
     </dependencies>
 

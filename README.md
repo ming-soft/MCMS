@@ -193,10 +193,10 @@ http://localhost:8080/ms/login.do
 docker run -d \
   -p 3366:3306 \
   -p 8181:8181 \
-  --name MCms \
+  --name mcms \
   -e TZ=Asia/Shanghai \
   -e MYSQL_ROOT_PASSWORD='请替换为强密码' \
-  docker.1ms.run/mingsoft/MCms \
+  docker.1ms.run/mingsoft/mcms \
   --sql-mode=STRICT_TRANS_TABLES,NO_ENGINE_SUBSTITUTION \
   --lower-case-table-names=1 \
   --max-connections=1000
