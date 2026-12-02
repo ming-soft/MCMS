@@ -196,7 +196,7 @@ docker run -d \
   --name mcms \
   -e TZ=Asia/Shanghai \
   -e MYSQL_ROOT_PASSWORD='请替换为强密码' \
-  docker.1ms.run/mingsoft/mcms \
+  swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/mingsoft/mcms:latest \
   --sql-mode=STRICT_TRANS_TABLES,NO_ENGINE_SUBSTITUTION \
   --lower-case-table-names=1 \
   --max-connections=1000
