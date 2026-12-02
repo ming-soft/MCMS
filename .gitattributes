@@ -1,0 +1,2 @@
+*.js linguist-language=Java
+*.sh text eol=lf
