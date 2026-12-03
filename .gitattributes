@@ -1,4 +1,31 @@
+
+# ==========================================
+# 文件换行格式
+# ==========================================
 *.sh text eol=lf
 *.html text eol=lf
 *.htm text eol=lf
 *.js text eol=lf
+
+# ==========================================
+# 排除第三方依赖
+# ==========================================
+node_modules/** linguist-vendored
+vendor/** linguist-vendored
+
+# ==========================================
+# 排除压缩文件
+# ==========================================
+*.min.js linguist-vendored
+*.min.css linguist-vendored
+
+# ==========================================
+# 排除生成文件
+# ==========================================
+dist/** linguist-generated
+build/** linguist-generated
+
+# MCMS 自动生成的静态页面
+src/main/webapp/html/** linguist-generated
+src/main/webapp/static/** linguist-generated
+
