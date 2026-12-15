@@ -62,7 +62,7 @@ import java.util.List;
  */
 @Tag(name = "后端-内容模块接口")
 @Controller("cmsContentAction")
-@RequestMapping("/${ms.manager.path}/cms/content")
+@RequestMapping("${ms.manager.path}/cms/content")
 public class ContentAction extends BaseAction {
 
 
@@ -155,6 +155,7 @@ public class ContentAction extends BaseAction {
     @Parameter(name = "categoryId", description = "分类编号", required =  true, in = ParameterIn.QUERY)
     @GetMapping("/getFromFengMian")
     @ResponseBody
+    @RequiresPermissions("cms:content:view")
     public ResultData getFromFengMian(@ModelAttribute @Parameter(hidden = true) ContentEntity content) {
         if (StringUtils.isBlank(content.getCategoryId())) {
             return ResultData.build().error(getResString("err.empty", this.getResString("category.id")));

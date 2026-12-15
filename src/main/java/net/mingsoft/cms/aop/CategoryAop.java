@@ -21,6 +21,7 @@
 
 package net.mingsoft.cms.aop;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.ArrayUtil;
@@ -29,10 +30,8 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
-import net.mingsoft.base.constant.Const;
 import net.mingsoft.base.entity.ResultData;
 import net.mingsoft.base.exception.BusinessException;
-import net.mingsoft.base.util.BundleUtil;
 import net.mingsoft.basic.util.BasicUtil;
 import net.mingsoft.cms.constant.e.CategoryDisplayEnum;
 import net.mingsoft.cms.constant.e.CategoryIsSearchEnum;
@@ -42,9 +41,8 @@ import net.mingsoft.cms.dao.IContentDao;
 import net.mingsoft.cms.entity.CategoryEntity;
 import net.mingsoft.cms.entity.ContentEntity;
 import org.apache.commons.lang3.StringUtils;
-import org.aspectj.lang.JoinPoint;
+import org.apache.commons.lang3.Strings;
 import org.aspectj.lang.ProceedingJoinPoint;
-import org.aspectj.lang.annotation.After;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Pointcut;
@@ -136,7 +134,7 @@ public class CategoryAop extends net.mingsoft.basic.aop.BaseAop {
 
         // 用于判断父级栏目之前是否是子栏目
         // 只有父节点之前为子节点 && 父栏目类型为列表 && 子栏目为列表
-        boolean flag = !parent.getLeaf() && StringUtils.equals(parent.getCategoryType(), CategoryTypeEnum.LIST.toString());
+        boolean flag = !parent.getLeaf() && Strings.CS.equals(parent.getCategoryType(), CategoryTypeEnum.LIST.toString());
         if (flag) {
             // 将父栏目的内容模板清空
             parent.setCategoryUrl("");
@@ -145,7 +143,7 @@ public class CategoryAop extends net.mingsoft.basic.aop.BaseAop {
             // 获取父栏目ID集合
             String categoryIds = StringUtils.isEmpty(parent.getCategoryParentIds())
                     ? returnCategory.getId() : parent.getCategoryParentIds() + "," + returnCategory.getId();
-            if (!StringUtils.equals(returnCategory.getCategoryType(), CategoryTypeEnum.LIST.toString())) {
+            if (!Strings.CS.equals(returnCategory.getCategoryType(), CategoryTypeEnum.LIST.toString())) {
                 // 如果子栏目不为列表,将直接删除父栏目下的文章
                 LambdaQueryWrapper<ContentEntity> contentDeleteWrapper = new QueryWrapper<ContentEntity>().lambda();
                 contentDeleteWrapper.eq(ContentEntity::getCategoryId, parent.getId());
@@ -168,44 +166,73 @@ public class CategoryAop extends net.mingsoft.basic.aop.BaseAop {
 
 
     /**
-     * 删除栏目后并删除文章对应的静态化文件
+     * 环绕删除栏目并清理对应静态文件。
+     * <p>
+     * 仅信任请求中的栏目 ID：删除前从数据库查询真实栏目路径，业务删除成功后再删除静态目录，
+     * 避免直接使用请求体中的路径导致任意文件删除。
+     * </p>
      *
-     * @param jp
+     * @param pjp 切入点
+     * @return 原方法执行结果
      */
-    @After("delete()")
-    public void delete(JoinPoint jp) {
-        List<CategoryEntity> categoryEntities = (List<CategoryEntity>) getJsonParam(jp);
-        // appDir
-        String appDir = BasicUtil.getApp().getAppDir() + File.separator;
-        for (CategoryEntity categoryEntity : categoryEntities) {
-            // 删除静态文件
-            deleteCategoryHtml(appDir + categoryEntity.getTypelink());
+    @Around("delete()")
+    public Object delete(ProceedingJoinPoint pjp) throws Throwable {
+        List<CategoryEntity> categoryParams = (List<CategoryEntity>) getJsonParam(pjp);
+        if (CollUtil.isEmpty(categoryParams)) {
+            return pjp.proceed();
         }
-    }
 
-
-    /**
-     * @param categoryLink 栏目链接
-     *                     删除栏目静态文件
-     */
-    public void deleteCategoryHtml(String categoryLink) {
-        // 过滤非法路径
-        if (StringUtils.isEmpty(categoryLink) || categoryLink.contains("../") || categoryLink.contains("..\\")) {
-            LOG.error("非法路径：{}", categoryLink);
-            throw new BusinessException(BundleUtil.getString(Const.RESOURCES,"err.error",BundleUtil.getString(net.mingsoft.basic.constant.Const.RESOURCES,"file.path")));
+        // 只提取 ID，不使用请求体中的 categoryPath / typelink
+        List<String> ids = categoryParams.stream().map(CategoryEntity::getId).filter(StringUtils::isNotBlank).distinct().toList();
+        if (CollUtil.isEmpty(ids)) {
+            return pjp.proceed();
         }
-        // html真实路径
-        String htmlPath = BasicUtil.getRealPath(htmlDir);
-        // 删除静态文件
-        // 文件夹路径组成 html真实路径 + 栏目路径
-        boolean flag = FileUtil.del(htmlPath
-                + File.separator + categoryLink
-        );
-        if (flag) {
-            LOG.info("删除静态文件夹成功！");
+
+        // 业务删除前先查出库中真实栏目，删除后库记录不可再取
+        List<CategoryEntity> categoryEntities = categoryDao.selectByIds(ids);
+        if (CollUtil.isEmpty(categoryEntities)) {
+            return pjp.proceed();
+        }
+
+        Object result = pjp.proceed();
+
+        // 业务未成功则不清理静态文件
+        if (result instanceof ResultData resultData) {
+            if (!resultData.isSuccess()) {
+                return resultData;
+            }
         } else {
-            LOG.info("删除失败！");
+            // 非 ResultData 直接返回，不做静态文件清理
+            return result;
         }
+
+        String appDir = BasicUtil.getApp().getAppDir() + File.separator;
+        // html 静态资源真实根目录
+        String htmlPath = BasicUtil.getRealPath(htmlDir);
+        for (CategoryEntity categoryEntity : categoryEntities) {
+            // 链接类型栏目无本地静态目录
+            if (CategoryTypeEnum.LINK.toString().equals(categoryEntity.getCategoryType())) {
+                continue;
+            }
+            if (StringUtils.isBlank(categoryEntity.getCategoryPath())) {
+                continue;
+            }
+            String filePath = "";
+            try {
+                // 在 html 根目录下解析路径，拦截 ../ 等目录穿越
+                filePath = net.mingsoft.basic.util.FileUtil.resolveFilePath(htmlPath, appDir + categoryEntity.getCategoryPath());
+            } catch (Exception e) {
+                LOG.error("获取【{}】栏目文件夹地址失败, 当前栏目路径为{}", categoryEntity.getCategoryTitle(), categoryEntity.getCategoryPath(), e);
+                continue;
+            }
+            if (StringUtils.isNotBlank(filePath) && FileUtil.del(filePath)) {
+                LOG.debug("删除【{}】栏目文件夹成功，删除路径为{}", categoryEntity.getCategoryTitle(), filePath);
+            } else {
+                LOG.error("删除【{}】栏目文件夹失败，删除路径为{}", categoryEntity.getCategoryTitle(), filePath);
+            }
+        }
+
+        return result;
     }
 
 }

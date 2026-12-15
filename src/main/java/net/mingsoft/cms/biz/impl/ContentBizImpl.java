@@ -25,6 +25,7 @@
 package net.mingsoft.cms.biz.impl;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.map.MapUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
@@ -107,6 +108,10 @@ public class ContentBizImpl  extends BaseBizImpl<IContentDao, ContentEntity> imp
 	@Override
 	public int getSearchCount(ModelEntity contentModel, Map<String,Object> diyModel, Map whereMap, String categoryIds) {
 		if (contentModel!=null) {
+			SqlInjectionUtil.checkStandardTableColumnName(contentModel.getModelTableName());
+			if (MapUtil.isNotEmpty(diyModel)) {
+				SqlInjectionUtil.checkStandardTableColumnName(diyModel.keySet().toArray(new String[0]));
+			}
 			return contentDao.getSearchCount(contentModel.getModelTableName(),diyModel,whereMap, categoryIds);
 		}
 		return contentDao.getSearchCount(null,null,whereMap, categoryIds);

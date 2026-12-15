@@ -33,6 +33,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import net.mingsoft.base.constant.Const;
 import net.mingsoft.base.entity.ResultData;
+import net.mingsoft.base.util.SqlInjectionUtil;
 import net.mingsoft.basic.util.BasicUtil;
 import net.mingsoft.cms.biz.ICategoryBiz;
 import net.mingsoft.cms.biz.IContentBiz;
@@ -96,7 +97,6 @@ public class ContentAction extends net.mingsoft.cms.action.BaseAction{
 			@Parameter(name = "noflag", description = "筛选属性之外的文章", required = false, in = ParameterIn.QUERY),
 			@Parameter(name = "orderby", description = "排序方式", required = false, in = ParameterIn.QUERY),
 			@Parameter(name = "order", description = "升序或降序", required = false, in = ParameterIn.QUERY),
-			@Parameter(name = "appId", description = "站点id，配合typeid参数使用", required = false, in = ParameterIn.QUERY),
 
 	})
 	@RequestMapping(value = "/list",method = {RequestMethod.GET,RequestMethod.POST})
@@ -104,6 +104,8 @@ public class ContentAction extends net.mingsoft.cms.action.BaseAction{
 	public ResultData list(HttpServletResponse response, HttpServletRequest request) {
 		//会将请求参数全部转换map
 		Map<String,Object> map = BasicUtil.assemblyRequestMap();
+		// 不接受外部指定自定义模型表名，这里会自动寻找对应表名
+		map.remove(ParserUtil.TABLE_NAME);
 		ParserUtil.checkRequestParams(map);
 		String typeid = (String) map.get("typeid");
 		 if (StrUtil.isBlank(typeid)){
@@ -136,6 +138,7 @@ public class ContentAction extends net.mingsoft.cms.action.BaseAction{
 						modelFieldNames.add(fieldMap.get(s));
 					}
 					// 设置自定义模型表名，方便解析的时候关联表查询
+					SqlInjectionUtil.checkStandardTableColumnName(contentModel.getModelTableName());
 					map.put(ParserUtil.TABLE_NAME, contentModel.getModelTableName());
 
 				}
@@ -183,6 +186,7 @@ public class ContentAction extends net.mingsoft.cms.action.BaseAction{
 
 		//添加自定义模型的字段和值
 		if (modelFieldValueMap.size() > 0) {
+			SqlInjectionUtil.checkStandardTableColumnName(modelFieldValueMap.keySet().toArray(new String[0]));
 			map.put("diyModel", modelFieldValueMap);
 		}
 
@@ -223,6 +227,7 @@ public class ContentAction extends net.mingsoft.cms.action.BaseAction{
 		map.put("dataid", content.getId());
 		// 如果没有自定义模型, 不设置自定义模型
 		if (modelEntity != null && StringUtils.isNotBlank(modelEntity.getModelTableName())) {
+			SqlInjectionUtil.checkStandardTableColumnName(modelEntity.getModelTableName());
 			map.put("tableName", modelEntity.getModelTableName());
 		}
 		// 判断是否开启短链

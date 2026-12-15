@@ -58,22 +58,22 @@ public class CmsParserUtil {
     protected final static Logger LOG = LoggerFactory.getLogger(CmsParserUtil.class);
 
     /**
-     * 指定模板，指定路径进行生成静态页面，会自定识别pc与移动端
+     * 功能描述：组装静态化/栏目预览共用的 FreeMarker 参数（不含栏目与分页）。
      *
-     * @param templatePath 模板路径
-     * @param targetPath   生成后的路径，默认生成的html文件，所以不能带.html后缀，
-     * @throws IOException
+     * 调用场景：renderList、renderBasic、generate 系列。
+     *
+     * @param htmlDir 静态目录名，如 html
+     * @return 渲染参数 Map
+     * @example buildParserParams("html");
+     * @sideEffect 无写盘
+     * @precondition 当前请求可取到应用信息
+     * @postcondition 无
      */
-    public static void generate(String templatePath, String targetPath, String htmlDir) throws IOException {
+    public static Map<String, Object> buildParserParams(String htmlDir) {
         Map<String, Object> map = new HashMap<String, Object>();
         map.put(ParserUtil.IS_DO, false);
-        map.put(ParserUtil.TEMPLATE,  MSProperties.upload.template);
-        CategoryEntity column = new CategoryEntity();
-        //内容管理栏目编码
-        map.put(ParserUtil.COLUMN, column);
+        map.put(ParserUtil.TEMPLATE, MSProperties.upload.template);
         map.put(ParserUtil.HTML, htmlDir);
-
-        //站点编号
         if (BasicUtil.getWebsiteApp() != null) {
             map.put(ParserUtil.APP_DIR, BasicUtil.getWebsiteApp().getAppDir());
             map.put(ParserUtil.URL, BasicUtil.getWebsiteApp().getAppHostUrl());
@@ -82,14 +82,115 @@ public class CmsParserUtil {
             map.put(ParserUtil.URL, BasicUtil.getUrl());
             map.put(ParserUtil.APP_DIR, BasicUtil.getApp().getAppDir());
         }
-
-        //对项目名预处理
         String contextPath = BasicUtil.getContextPath();
-        if (StringUtils.isNotBlank(contextPath) && "/".equalsIgnoreCase(contextPath) ){
+        if (StringUtils.isNotBlank(contextPath) && "/".equalsIgnoreCase(contextPath)) {
             contextPath = "";
         }
         map.putIfAbsent(ParserUtil.CONTEXT_PATH, contextPath);
+        return map;
+    }
 
+    /**
+     * 功能描述：渲染栏目列表指定页（不落盘）。pageNo 从 1 起。
+     *
+     * 调用场景：CMS 预览接口渲染栏目列表页（不落盘）；静态化仍走 generateList。
+     *
+     * @param column 栏目
+     * @param articleIdTotal 文章总数
+     * @param htmlDir 静态目录名
+     * @param pageNo 页码，小于 1 时按 1 处理
+     * @return 渲染后的 HTML
+     * @throws IOException 模板读取或解析失败
+     * @example renderList(column, 20, "html", 1);
+     * @sideEffect 无写盘
+     * @precondition 栏目列表模板存在
+     * @postcondition 无
+     */
+    public static String renderList(CategoryEntity column, int articleIdTotal, String htmlDir, int pageNo)
+            throws TemplateNotFoundException, MalformedTemplateNameException, ParseException, IOException {
+        PageBean page = new PageBean();
+        page.setSize(ParserUtil.getPageSize(column.getCategoryListUrl(), 20));
+        page.setRcount(articleIdTotal);
+        int totalPageSize = PageUtil.totalPage(articleIdTotal, page.getSize());
+        page.setTotal(totalPageSize);
+        page.setPageNo(pageNo < 1 ? 1 : pageNo);
+
+        Map<String, Object> parserParams = buildParserParams(htmlDir);
+        parserParams.put(ParserUtil.PAGE, page);
+        parserParams.put(ParserUtil.COLUMN, column);
+        parserParams.put(ParserUtil.FIELD, column);
+
+        if (column.getMdiyModelId() != null) {
+            ModelEntity contentModel = (ModelEntity) SpringUtil.getBean(ModelBizImpl.class).getById(column.getMdiyModelId());
+            if (contentModel != null) {
+                parserParams.put(ParserUtil.TABLE_NAME, contentModel.getModelTableName());
+            }
+        }
+        return ParserUtil.rendering(column.getCategoryListUrl(), parserParams);
+    }
+
+    /**
+     * 功能描述：渲染单篇文章/封面页（不落盘）。
+     *
+     * 调用场景：CMS 预览接口渲染封面/详情页（不落盘）；静态化仍走 generateBasic。
+     *
+     * @param categoryBean 带 articleId 的栏目文章 Bean
+     * @param preId 上一篇 ID，可空
+     * @param nextId 下一篇 ID，可空
+     * @param htmlDir 静态目录名
+     * @return 渲染后的 HTML；模板不存在时返回 null
+     * @throws IOException 模板读取或解析失败
+     * @example renderBasic(bean, null, null, "html");
+     * @sideEffect 无写盘
+     * @precondition categoryBean 含栏目类型与内容模板
+     * @postcondition 无
+     */
+    public static String renderBasic(CategoryBean categoryBean, String preId, String nextId, String htmlDir)
+            throws IOException {
+        if (categoryBean == null || categoryBean.getId() == null || categoryBean.getCategoryType() == null) {
+            return null;
+        }
+        String columnUrl = categoryBean.getCategoryUrl();
+        if (StringUtils.isBlank(columnUrl) || !FileUtil.exist(ParserUtil.buildTemplatePath(columnUrl))) {
+            return null;
+        }
+
+        Map<String, Object> parserParams = buildParserParams(htmlDir);
+        parserParams.put(ParserUtil.COLUMN, categoryBean);
+
+        String columnContentModelId = categoryBean.getMdiyModelId();
+        if (StringUtils.isNotBlank(columnContentModelId)) {
+            ModelEntity contentModel = SpringUtil.getBean(IModelBiz.class).getById(columnContentModelId);
+            if (contentModel != null) {
+                parserParams.put(ParserUtil.TABLE_NAME, contentModel.getModelTableName());
+            }
+        }
+
+        if (StringUtils.isNotBlank(categoryBean.getArticleId())) {
+            parserParams.put(ParserUtil.ID, categoryBean.getArticleId());
+        }
+
+        PageBean page = new PageBean();
+        if (StringUtils.isNotBlank(preId)) {
+            page.setPreId(preId);
+        }
+        if (StringUtils.isNotBlank(nextId)) {
+            page.setNextId(nextId);
+        }
+        parserParams.put(ParserUtil.PAGE, page);
+        return ParserUtil.rendering(columnUrl, parserParams);
+    }
+
+    /**
+     * 指定模板，指定路径进行生成静态页面，会自定识别pc与移动端
+     *
+     * @param templatePath 模板路径
+     * @param targetPath   生成后的路径，默认生成的html文件，所以不能带.html后缀，
+     * @throws IOException
+     */
+    public static void generate(String templatePath, String targetPath, String htmlDir) throws IOException {
+        Map<String, Object> map = buildParserParams(htmlDir);
+        map.put(ParserUtil.COLUMN, new CategoryEntity());
         String content = ParserUtil.rendering(templatePath, map);
         FileUtil.writeString(content, ParserUtil.buildHtmlPath(targetPath, htmlDir, map.get(ParserUtil.APP_DIR).toString()), Const.UTF8);
     }

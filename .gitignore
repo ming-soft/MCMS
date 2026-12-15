@@ -4,5 +4,5 @@
 /.settings
 /.*
 .project
-head-file.ftl
 /ms-mcms.iml
+**/.DS_Store

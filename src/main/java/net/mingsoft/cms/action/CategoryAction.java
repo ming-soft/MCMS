@@ -62,7 +62,7 @@ import java.util.List;
  */
 @Tag(name = "后端-内容模块接口")
 @Controller("cmsCategoryAction")
-@RequestMapping("/${ms.manager.path}/cms/category")
+@RequestMapping("${ms.manager.path}/cms/category")
 public class CategoryAction extends BaseAction {
 
 

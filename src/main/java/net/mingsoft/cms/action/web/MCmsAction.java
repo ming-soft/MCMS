@@ -21,6 +21,7 @@
 
 package net.mingsoft.cms.action.web;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ArrayUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.PageUtil;
@@ -30,8 +31,7 @@ import freemarker.template.TemplateNotFoundException;
 import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import net.mingsoft.base.constant.Const;
-import net.mingsoft.base.exception.BusinessException;
+import net.mingsoft.base.util.SqlInjectionUtil;
 import net.mingsoft.basic.util.BasicUtil;
 import net.mingsoft.cms.biz.ICategoryBiz;
 import net.mingsoft.cms.biz.IContentBiz;
@@ -52,12 +52,9 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 import java.io.IOException;
-import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
 
 /**
  * 动态生成页面，需要后台配置自定义页数据
@@ -128,10 +125,6 @@ public class MCmsAction extends net.mingsoft.cms.action.BaseAction {
                 break;
             }
         }
-        // 如果没有搜索条件，则抛出异常提示用户
-        if (!hasSearchCondition) {
-            throw new BusinessException("请输入搜索关键词或选择筛选条件");
-        }
         ParserUtil.checkRequestParams(searchMap);
         //记录自定义模型字段名
         Set<String> modelFieldNames = new HashSet<>();
@@ -179,7 +172,7 @@ public class MCmsAction extends net.mingsoft.cms.action.BaseAction {
         }
 
         // 读取请求中自定义模型字段
-        if (searchMap.size() > 0 && !modelFieldNames.isEmpty()) {
+        if (!searchMap.isEmpty() && !modelFieldNames.isEmpty()) {
             for (Map.Entry<String, Object> entry : searchMap.entrySet()) {
                 if (entry != null) {
                     //空值不处理
@@ -195,11 +188,7 @@ public class MCmsAction extends net.mingsoft.cms.action.BaseAction {
                     String value = rawValue.toString();
                     // 如果是get方法需要将请求地址参数转码
                     if (request.getMethod().equals(RequestMethod.GET)) {
-                        try {
-                            value = new String(value.getBytes("ISO-8859-1"), Const.UTF8);
-                        } catch (UnsupportedEncodingException e) {
-                            e.printStackTrace();
-                        }
+                        value = new String(value.getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8);
                     }
 
                     // 保存至自定义字段集合
@@ -216,7 +205,8 @@ public class MCmsAction extends net.mingsoft.cms.action.BaseAction {
         }
 
         //添加自定义模型的字段和值
-        if (modelFieldValueMap.size() > 0) {
+        if (CollUtil.isNotEmpty(modelFieldValueMap)) {
+            SqlInjectionUtil.checkStandardTableColumnName(modelFieldValueMap.keySet().toArray(new String[0]));
             params.put("diyModel", modelFieldValueMap);
         }
 
@@ -225,7 +215,6 @@ public class MCmsAction extends net.mingsoft.cms.action.BaseAction {
         if (StringUtils.isNotBlank(contentTag)){
             searchMap.put("content_tag", contentTag);
         }
-        searchMap.put("categoryIds",categoryIds);
         StringBuilder urlParams = new StringBuilder();
 
         searchMap.forEach((k, v) -> {
@@ -233,18 +222,25 @@ public class MCmsAction extends net.mingsoft.cms.action.BaseAction {
                 String val = v.toString();
                 // URL 参数encode处理
                 if (!"size".equals(k) && !"pageNo".equals(k)) {
-                    try {
-                        urlParams.append(k).append("=").append(URLEncoder.encode(val, "UTF-8")).append("&");
-                    } catch (UnsupportedEncodingException e) {
-                        LOG.error("参数encode失败:{}",e.getMessage());
-                    }
+                    urlParams.append(k).append("=").append(URLEncoder.encode(val, StandardCharsets.UTF_8)).append("&");
                 }
             }
         });
 
-        //查询数量 站群会自动拼appId区分
-        int count = contentBiz.getSearchCount(contentModel, modelFieldValueMap, searchMap, categoryIds);
-        page.setRcount(count);
+        int count = 0;
+        // 无效搜索条件则不渲染搜索列表页，但是其他数据正常渲染，方便用户二次搜索
+        if (!hasSearchCondition) {
+            searchMap.put("typeid", "-1");
+            page.setRcount(count);
+        } else {
+            //查询数量 站群会自动拼appId区分
+            count = contentBiz.getSearchCount(contentModel, modelFieldValueMap, searchMap, categoryIds);
+            page.setRcount(count);
+        }
+
+        searchMap.put("categoryIds", categoryIds);
+        // 查询/拼 URL 已用原始 searchMap；进模板前回显值做 HTML 转义，防反射型 XSS
+        BasicUtil.htmlEscapeMapValues(searchMap);
         params.put("search", searchMap);
 
         //站点编号
@@ -313,13 +309,13 @@ public class MCmsAction extends net.mingsoft.cms.action.BaseAction {
             //根据模板路径，参数生成
             content = ParserUtil.rendering(search, params);
         } catch (TemplateNotFoundException e) {
-            e.printStackTrace();
+            LOG.error("模板未找到", e);
         } catch (MalformedTemplateNameException e) {
-            e.printStackTrace();
+            LOG.error("模板名称错误", e);
         } catch (ParseException e) {
-            e.printStackTrace();
+            LOG.error("模板解析错误", e);
         } catch (IOException e) {
-            e.printStackTrace();
+            LOG.error("IO错误", e);
         }
         return content;
     }

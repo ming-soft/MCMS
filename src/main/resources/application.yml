@@ -86,14 +86,6 @@ spring:
         enabled: false #启用druid监控
   profiles:
     active: dev
-  cache:
-    ehcache:
-      config: classpath:ehcache.xml
-  mvc:
-    pathmatch:
-      # Boot4 已移除 use-suffix-pattern；*.do 兼容见 SuffixMatchRequestMappingHandlerMapping
-      matching-strategy: ANT_PATH_MATCHER
-      use-suffix-pattern: true
   devtools:
     restart:
       enabled: true
@@ -110,9 +102,7 @@ spring:
     suffix: .ftl
     charset: UTF-8
     content-type: text/html
-    allow-request-override: true
     allow-session-override: true
-    expose-request-attributes: true
     expose-session-attributes: true
     expose-spring-macro-helpers: true
     prefer-file-system-access: false

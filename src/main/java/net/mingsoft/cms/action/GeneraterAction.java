@@ -54,6 +54,7 @@ import net.mingsoft.cms.entity.CategoryEntity;
 import net.mingsoft.cms.util.CmsParserUtil;
 import net.mingsoft.mdiy.util.ParserUtil;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.shiro.authz.annotation.Logical;
 import org.apache.shiro.authz.annotation.RequiresPermissions;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -80,7 +81,7 @@ import java.util.stream.Collectors;
  */
 @Tag(name = "后端-静态化")
 @Controller("cmsGenerater")
-@RequestMapping("/${ms.manager.path}/cms/generate")
+@RequestMapping("${ms.manager.path}/cms/generate")
 @Scope("request")
 public class GeneraterAction extends BaseAction {
 
@@ -129,6 +130,7 @@ public class GeneraterAction extends BaseAction {
     })
     @RequestMapping(value = "/list", method = {RequestMethod.GET, RequestMethod.POST})
     @ResponseBody
+    @RequiresPermissions(value = {"cms:generate:article", "cms:generate:column"}, logical = Logical.OR)
     public ResultData list(@ModelAttribute @Parameter(hidden = true) CategoryEntity category) {
         List categoryList = categoryBiz.list(new LambdaQueryWrapper<CategoryEntity>(category));
         return ResultData.build().success(new EUListBean(categoryList, categoryList.size()));
