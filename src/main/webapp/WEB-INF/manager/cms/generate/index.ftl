@@ -21,11 +21,11 @@
 
 
         <el-form ref="form" label-width="100px" size="default" label-position="top">
-
-            <div class="class-2" >
-                <div class="class-3 panel" >
-                    <div class="class-4" >
-                        <el-form-item label="主页模板" >
+            <div class="class-2">
+                <@shiro.hasPermission name="cms:generate:index">
+                <div class="class-3 panel">
+                    <div class="class-4">
+                        <el-form-item label="主页模板">
                             <el-select v-model="template"
                                        :filterable="true"
                                        :clearable="false"
@@ -38,7 +38,7 @@
                             </div>
                         </el-form-item>
                     </div>
-                    <div class="class-7" >
+                    <div class="class-7">
                         <el-form-item label="主页位置">
                             <el-input v-model="position"
                                       :disabled="false"
@@ -55,21 +55,18 @@
                             </div>
                         </el-form-item>
                     </div>
-                    <div class="class-10" >
+                    <div class="class-10">
                         <el-form-item>
-                            <@shiro.hasPermission name="cms:generate:index">
-                                <el-button type="primary" @click="updataIndex" :loading="homeLoading">{{homeLoading?'更新中':'生成主页'}}</el-button>
-                            </@shiro.hasPermission>
+                            <el-button type="primary" @click="updataIndex" :loading="homeLoading">{{homeLoading?'更新中':'生成主页'}}</el-button>
                             <el-button plain @click="viewIndex">预览主页</el-button>
                         </el-form-item>
                     </div>
                 </div>
+                </@shiro.hasPermission>
 
-
-
-
-                <div class="class-13 panel" >
-                    <div class="class-14" >
+                <@shiro.hasPermission name="cms:generate:article">
+                <div class="class-13 panel">
+                    <div class="class-14">
                         <el-form-item label="文章栏目">
                             <el-tree-select
                                     v-model="contentSection"
@@ -86,7 +83,7 @@
                             </div>
                         </el-form-item>
                     </div>
-                    <div class="class-17" >
+                    <div class="class-17">
                         <el-form-item label="指定时间">
                             <el-date-picker
                                     v-model="time"
@@ -107,18 +104,17 @@
                             </div>
                         </el-form-item>
                     </div>
-                    <div class="class-20" >
-                        <@shiro.hasPermission name="cms:generate:article">
+                    <div class="class-20">
                             <el-form-item>
                                 <el-button type="primary" @click="updateArticle" :loading="articleLoading">{{articleLoading?'更新中':'生成文章'}}</el-button>
                             </el-form-item>
-                        </@shiro.hasPermission>
-
                     </div>
                 </div>
+                </@shiro.hasPermission>
 
-                <div class="class-23 panel" >
-                    <div class="class-24" >
+                <@shiro.hasPermission name="cms:generate:column">
+                <div class="class-23 panel">
+                    <div class="class-24">
                         <el-form-item label="生成栏目">
                             <el-tree-select
                                     v-model="section"
@@ -137,18 +133,17 @@
                         </el-form-item>
                     </div>
 
-                    <div class="class-30" >
-                        <@shiro.hasPermission name="cms:generate:column">
+                    <div class="class-30">
                             <el-form-item>
                                 <el-button type="primary" @click="updateColumn" :loading="columnLoading">{{columnLoading?'更新中':'生成栏目'}}</el-button>
                             </el-form-item>
-                        </@shiro.hasPermission>
-
                     </div>
                 </div>
+                </@shiro.hasPermission>
 
-                <div class="class-13 panel" >
-                    <div class="class-7" >
+                <@shiro.hasPermission name="cms:generate:del">
+                <div class="class-13 panel">
+                    <div class="class-7">
                         <el-form-item label="删除页面">
                             <el-input v-model="deletePath"
                                       :disabled="false"
@@ -164,15 +159,13 @@
                             </div>
                         </el-form-item>
                     </div>
-                    <div class="class-10" >
+                    <div class="class-10">
                         <el-form-item>
-                            <@shiro.hasPermission name="cms:generate:del">
                                 <el-button type="primary" @click="del()" :loading="delLoading">{{delLoading?'删除中':'删除页面'}}</el-button>
-                            </@shiro.hasPermission>
                         </el-form-item>
                     </div>
                 </div>
-
+                </@shiro.hasPermission>
             </div>
         </el-form>
     </el-main>
@@ -370,7 +363,9 @@
             }
         },
         created: function () {
-            this.getTree();
+            if (ms.util.includes(ms.managerPermissions,'cms:generate:article') || ms.util.includes(ms.managerPermissions,'cms:generate:column')) {
+                this.getTree();
+            }
             this.templateOptionsGet();
         }
     });
@@ -406,13 +401,19 @@
         color:#333333;
         outline:none;
         outline-offset:-1px;
-        height:500px;
+        min-height:500px;
         max-width:100%;
         flex-direction:row;
         display:flex;
+        gap: 6px;
         animation-duration:1s;
         width:100%;
         background-repeat:no-repeat;
+    }
+    .class-2 > .panel
+    {
+        flex: 1 1 0;
+        min-width: 0;
     }
     .class-3
     {
@@ -571,7 +572,6 @@
         background-color:#FFFFFF;
         flex-direction:column;
         display:flex;
-        margin: 0px 6px;
         animation-duration:1s;
         width:100%;
         padding-left:20px;

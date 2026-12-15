@@ -197,8 +197,7 @@
                 that.loading = true;
                 // 拉取 SEO 内链接字典（dictLabel=相关词，dictValue=链接地址）
                 ms.http.get(ms.manager + '/mdiy/dict/list.do', {
-                    dictType: 'SEO内链接',
-                    pageSize: 99999
+                    dictType: 'SEO内链接'
                 }).then(function (data) {
                     var dictList = [];
                     if (data.result) {
