@@ -1,0 +1,3 @@
+ALTER TABLE role_model MODIFY COLUMN `id` varchar(19) NOT NULL FIRST;
+UPDATE mdiy_model SET MODEL_JSON = REPLACE(MODEL_JSON, '"isWebSubmit":true', '"isWebView":true') WHERE MODEL_JSON LIKE '%"isWebSubmit":true%' AND MODEL_CUSTOM_TYPE = 'config';
+UPDATE model SET MODEL_URL = SUBSTRING(MODEL_URL, 2) WHERE MODEL_URL LIKE '/%';
