@@ -441,7 +441,6 @@ MStore 提供网站模板和功能插件。用户可以根据项目需要获取�
 - [MCms 使用手册](https://doc.mingsoft.net/)
 - [插件开发与使用手册](https://doc.mingsoft.net/plugs/)
 - [服务器部署手册](https://doc.mingsoft.net/server/)
-- [Maven Central 模块查询](https://search.maven.org/search?q=ms-MCms)
 - [Gitee 源码仓库](https://gitee.com/mingSoft/MCms)
 - [GitHub 源码仓库](https://github.com/ming-soft/MCms)
 - [Bilibili 视频教程](https://space.bilibili.com/1825880395)
